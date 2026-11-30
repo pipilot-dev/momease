@@ -121,6 +121,15 @@ async function newPage(t) {
 
 const token = (page) => page.evaluate(() => localStorage.getItem('momease.auth.token.v1'));
 
+// A full page load of a signed-in session pulls the account's saved state (GET /state) and applies it over the
+// local stores. Anything clicked before that lands can be overwritten by the pull, so wait for it to finish.
+async function gotoSynced(page, url) {
+  const pulled = page.waitForResponse((r) => r.request().method() === 'GET' && r.url().replace(API, '') === '/state', { timeout: 20000 });
+  await page.goto(url);
+  await (await pulled).finished();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
 async function signInViaUI(page, e) {
   await page.goto(`${APP}/sign-in`);
   await page.getByPlaceholder('Email address').fill(e);
@@ -721,7 +730,7 @@ test('chat: "Not now" sends nothing and the chat box stays off; Settings can tur
   await page.getByText('AI replies are off').waitFor({ timeout: 10000 });
   assert.equal(await page.getByPlaceholder('Type your message…').count(), 0);
 
-  await page.goto(`${APP}/settings`);
+  await gotoSynced(page, `${APP}/settings`);
   await page.getByText('AI replies & data sharing').waitFor({ timeout: 15000 });
   const sw = page.getByTestId('ai-consent-switch').locator('input');
   assert.equal(await sw.isChecked(), false);
