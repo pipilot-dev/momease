@@ -84,13 +84,18 @@ export default function ProfileScreen() {
             router.push("/edit-profile");
           },
         },
-        {
-          icon: Crown,
-          label: sellsInApp(Platform.OS) ? "Upgrade to Premium" : "Subscription",
-          color: "#F59E0B",
-          ...(sellsInApp(Platform.OS) ? { badge: "PRO" } : {}),
-          onPress: () => router.push("/upgrade"),
-        },
+        // No plan screen on iPhone/iPad (Guideline 3.1.1); Android and the web keep Upgrade to Premium.
+        ...(sellsInApp(Platform.OS)
+          ? [
+              {
+                icon: Crown,
+                label: "Upgrade to Premium",
+                color: "#F59E0B",
+                badge: "PRO",
+                onPress: () => router.push("/upgrade"),
+              },
+            ]
+          : []),
         {
           icon: Bell,
           label: "Notifications",
@@ -140,7 +145,7 @@ export default function ProfileScreen() {
       items: [
         { icon: HelpCircle, label: "Help Center", color: "#10B981", onPress: () => go(pageUrl("help")) },
         { icon: MessageSquare, label: "Send Feedback", color: "#3B82F6", onPress: () => go(feedbackFormUrl(Platform.OS, appVersion)) },
-        { icon: Star, label: `Rate ${BRAND}`, color: "#F59E0B", onPress: () => go(playStoreUrl) },
+        ...(Platform.OS === "ios" ? [] : [{ icon: Star, label: `Rate ${BRAND}`, color: "#F59E0B", onPress: () => go(playStoreUrl) }]),
         { icon: Shield, label: "Privacy Policy", color: "#6B7280", onPress: () => go(pageUrl("privacy")) },
         { icon: FileText, label: "Terms of Service", color: "#6B7280", onPress: () => go(pageUrl("terms")) },
       ],
@@ -183,6 +188,7 @@ export default function ProfileScreen() {
             {user?.email || ""}
           </Text>
 
+          {sellsInApp(Platform.OS) && (
           <View
             style={{
               flexDirection: "row",
@@ -208,6 +214,7 @@ export default function ProfileScreen() {
               {user?.role || "Premium"} Member
             </Text>
           </View>
+          )}
 
           <View style={{ flexDirection: "row", marginTop: 24, gap: 32 }}>
             {[
