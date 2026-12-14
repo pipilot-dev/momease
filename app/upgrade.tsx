@@ -20,6 +20,7 @@ import {
 import { useAuthStore } from "../lib/stores/auth-store";
 import { useSubscriptionStore } from "../lib/stores/subscription-store";
 import { checkoutSession, portalSession, openBillingUrl } from "../lib/billing";
+import { markCheckoutStarted, trackPurchaseIfPending } from "../lib/analytics";
 import { friendlyError } from "../lib/api";
 import { useTheme } from "../lib/theme-context";
 import { PREMIUM_PRICE_LABEL } from "../lib/pricing";
@@ -103,6 +104,7 @@ export default function UpgradeScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
       const { url } = await checkoutSession({ id: user.id, email: user.email });
+      markCheckoutStarted();
       await openBillingUrl(url);
     } catch (e) {
       setError(friendlyError(e, "Something went wrong. Try again in a moment."));
@@ -123,6 +125,11 @@ export default function UpgradeScreen() {
   };
 
   const isPremium = status.premium;
+
+  // Google Ads purchase conversion: fires once, the first time premium is seen after a checkout was started.
+  useEffect(() => {
+    trackPurchaseIfPending(isPremium);
+  }, [isPremium]);
   const isTrialing = status.status === "trialing";
   const headerPadTop = Platform.OS === "ios" ? 52 : 36;
 
