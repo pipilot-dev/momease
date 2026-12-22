@@ -10,6 +10,8 @@ import { ThemeProvider, useTheme } from "../lib/theme-context";
 import { LockGate } from "../components/LockGate";
 import { DialogHost } from "../components/DialogHost";
 import { AuthGate } from "../components/AuthGate";
+import { AnalyticsConsentPrompt } from "../components/AnalyticsConsentPrompt";
+import { initAnalytics } from "../lib/analytics";
 import { useSettingsStore } from "../lib/stores/settings-store";
 import { maybeFireDailyReminder } from "../lib/web-push";
 // Side-effect imports: instantiating the persisted stores at launch hydrates
@@ -27,6 +29,8 @@ import "../lib/stores/subscription-store";
 import "../global.css";
 
 SplashScreen.preventAutoHideAsync();
+// Android only (a no-op elsewhere): applies the saved analytics choice. Nothing is collected until she allows it.
+initAnalytics();
 
 function RootNavigator() {
   const { theme, isDark } = useTheme();
@@ -71,6 +75,7 @@ function RootNavigator() {
       </AuthGate>
       </LockGate>
       <DialogHost />
+      <AnalyticsConsentPrompt />
     </>
   );
 }
