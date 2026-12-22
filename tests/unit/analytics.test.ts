@@ -8,6 +8,7 @@ import { PREMIUM_PRICE_USD } from "../../lib/pricing";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")).expo;
+const appConfig = createRequire(import.meta.url)(join(root, "app.config.js")) as (ctx: { config: any }) => any;
 const rnConfig = createRequire(import.meta.url)(join(root, "react-native.config.js")) as {
   dependencies: Record<string, { platforms: Record<string, unknown> }>;
 };
@@ -32,6 +33,20 @@ describe("Firebase Analytics events (Google Ads conversions)", () => {
     expect(app.plugins).not.toContain("@react-native-firebase/app");
     for (const pkg of ["@react-native-firebase/app", "@react-native-firebase/analytics"]) {
       expect(rnConfig.dependencies[pkg].platforms.ios).toBeNull();
+    }
+  });
+  it("lets EAS supply google-services.json as a file variable, so it never has to be committed", () => {
+    const prev = process.env.GOOGLE_SERVICES_JSON;
+    try {
+      delete process.env.GOOGLE_SERVICES_JSON;
+      expect(appConfig({ config: app }).android.googleServicesFile).toBe("./google-services.json");
+      process.env.GOOGLE_SERVICES_JSON = "/eas/build/google-services.json";
+      const withEnv = appConfig({ config: app });
+      expect(withEnv.android.googleServicesFile).toBe("/eas/build/google-services.json");
+      expect(withEnv.android.package).toBe("com.momease.app");
+    } finally {
+      if (prev === undefined) delete process.env.GOOGLE_SERVICES_JSON;
+      else process.env.GOOGLE_SERVICES_JSON = prev;
     }
   });
 });

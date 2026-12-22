@@ -91,3 +91,6 @@ dist-e2e/
 .wrangler/
 .dev.vars
 tests/e2e/.artifacts/
+
+# Firebase config: kept out of the public repo. Local copy, or EAS file variable GOOGLE_SERVICES_JSON for builds.
+google-services.json
