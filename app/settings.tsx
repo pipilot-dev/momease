@@ -271,7 +271,7 @@ export default function SettingsScreen() {
         {/* AI companion: sharing chat text with the AI service */}
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <View style={{ flex: 1 }}>{rowHeader(ShieldCheck, "AI replies & data sharing", "Send your chat messages to our AI service so the companion can reply")}</View>
+            <View style={{ flex: 1 }}>{rowHeader(ShieldCheck, "AI replies & data sharing", "Send your chat messages to Auraful Inc. (a0.dev), our AI service, so the companion can reply")}</View>
             <Switch
               testID="ai-consent-switch"
               value={aiConsent === "granted"}
