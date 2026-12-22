@@ -3,12 +3,12 @@ import * as Haptics from "expo-haptics";
 import { ShieldCheck } from "lucide-react-native";
 import { useTheme } from "../lib/theme-context";
 import { useSettingsStore } from "../lib/stores/settings-store";
-import { AI_CONSENT_TITLE, aiConsentParagraphs } from "../lib/ai-consent-core";
+import { AI_CONSENT_TITLE, AI_PROVIDER_COMPANY, AI_PROVIDER_POLICY_URL, aiConsentParagraphs } from "../lib/ai-consent-core";
 import { isVoiceSupported } from "../lib/kokoro-tts";
 import { openLink } from "../lib/links";
 import { pageUrl } from "../lib/links-core";
 
-/** Shown in place of the chat box until she says yes (or when she has said no). Nothing is sent before "Allow". */
+/** Shown in place of the chat box until she says yes (or when she has said no). Nothing is sent before "Allow sharing". */
 export function AiConsentCard() {
   const { theme } = useTheme();
   const aiConsent = useSettingsStore((s) => s.aiConsent);
@@ -41,9 +41,17 @@ export function AiConsentCard() {
       <Text
         accessibilityRole="link"
         onPress={() => openLink(pageUrl("privacy"))}
-        style={{ fontFamily: "Quicksand-SemiBold", fontSize: 13, color: theme.accent[500], marginBottom: 12 }}
+        style={{ fontFamily: "Quicksand-SemiBold", fontSize: 13, color: theme.accent[500], marginBottom: 6 }}
       >
         Read our privacy policy
+      </Text>
+      <Text
+        accessibilityRole="link"
+        testID="ai-consent-provider-policy"
+        onPress={() => openLink(AI_PROVIDER_POLICY_URL)}
+        style={{ fontFamily: "Quicksand-SemiBold", fontSize: 13, color: theme.accent[500], marginBottom: 12 }}
+      >
+        Read {AI_PROVIDER_COMPANY}'s privacy policy
       </Text>
       <View style={{ flexDirection: "row", gap: 10 }}>
         {!declined && (
@@ -70,7 +78,7 @@ export function AiConsentCard() {
           }}
           style={{ flex: 1, paddingVertical: 13, borderRadius: 14, alignItems: "center", backgroundColor: theme.accent[500] }}
         >
-          <Text style={{ fontFamily: "Quicksand-Bold", fontSize: 15, color: "#FFFFFF" }}>{declined ? "Turn on AI replies" : "Allow"}</Text>
+          <Text style={{ fontFamily: "Quicksand-Bold", fontSize: 15, color: "#FFFFFF" }}>{declined ? "Turn on AI replies" : "Allow sharing"}</Text>
         </TouchableOpacity>
       </View>
     </View>
