@@ -15,6 +15,9 @@ describe("privacy policy: Android analytics and ad measurement", () => {
     expect(html).toContain("sign-up");
     expect(html).toContain("purchase");
     expect(html).toMatch(/reset or delete your Advertising ID/);
+    expect(html).toContain("This is off until you agree");
+    expect(html).toContain("nothing is collected or sent to Google unless you tap “Allow”");
+    expect(html).toContain("Ad measurement &amp; analytics");
   });
 
   it("says the iPhone app does not collect it, and no longer claims the app has no analytics or advertising tools", () => {
