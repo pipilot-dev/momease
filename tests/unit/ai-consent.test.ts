@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AI_PROVIDER, TTS_PROVIDER, aiConsentParagraphs, canSendToAi } from "../../lib/ai-consent-core";
+import { AI_PROVIDER, AI_PROVIDER_COMPANY, AI_PROVIDER_POLICY_URL, TTS_PROVIDER, aiConsentParagraphs, canSendToAi } from "../../lib/ai-consent-core";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -22,6 +22,18 @@ describe("AI consent", () => {
     expect(withVoice).toContain(TTS_PROVIDER);
     expect(noVoice).not.toContain(TTS_PROVIDER);
     expect(noVoice).toContain("We do not send your email address");
+  });
+
+  it("the consent text names the company, what is sent, why, and that its own policy applies (Guidelines 5.1.1(i), 5.1.2(i))", () => {
+    const text = aiConsentParagraphs(false).join(" ");
+    expect(text).toContain(AI_PROVIDER_COMPANY);
+    expect(text).toContain("Who gets it");
+    expect(text).toContain("What is sent");
+    expect(text).toContain("Why:");
+    expect(text).toContain("first name");
+    expect(text).toContain("its own privacy policy applies");
+    expect(read("components/AiConsentCard.tsx")).toContain("AI_PROVIDER_POLICY_URL");
+    expect(AI_PROVIDER_POLICY_URL).toBe("https://a0.dev/privacy");
   });
 
   it("every call to the AI service in mock-ai checks consent first", () => {
@@ -69,6 +81,11 @@ describe("AI consent", () => {
     expect(html).toContain(AI_PROVIDER);
     expect(html).toContain(TTS_PROVIDER);
     expect(html).toContain("Only after you tap");
+    expect(html).toContain(AI_PROVIDER_COMPANY);
+    expect(html).toContain(AI_PROVIDER_POLICY_URL.replace("https://", ""));
+    expect(html).toContain("Allow sharing");
+    expect(html).toMatch(/What is sent, and how/);
+    expect(html).toMatch(/What it is used for/);
     expect(html).not.toMatch(/OpenAI|Supabase|Expo push/);
   });
 });
