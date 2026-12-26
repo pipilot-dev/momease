@@ -53,8 +53,13 @@ def tap(text, timeout=120, exact=False):
     adb("shell", "input", "tap", str(x), str(y))
     return True
 
+def keyboard_visible():
+    root = dump()
+    return root is not None and any("inputmethod" in n.get("package", "") for n in root.iter("node"))
+
 def hide_keyboard():
-    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+    # Back closes the keyboard only if one is on screen; otherwise it would leave the screen.
+    if keyboard_visible():
         adb("shell", "input", "keyevent", "4")
         time.sleep(1)
 
@@ -103,6 +108,7 @@ if tap("Create Account", 120, exact=True):
     shot("03-sign-up-screen")
     email = f"emulator-check-{uuid.uuid4().hex[:8]}@example.com"
     ok = fill("Full name", "Emulator Check") and fill("Email address", email) and fill("Password (min", "Check1234pass")
+    shot("04a-typed")
     hide_keyboard()
     shot("04-form-filled")
     check("filled sign-up form", ok, email)
