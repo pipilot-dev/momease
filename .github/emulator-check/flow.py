@@ -20,30 +20,33 @@ def dump():
     except ET.ParseError:
         return None
 
-def find(root, text):
+def find(root, text, exact=False):
+    """Matching node (the lowest one on screen), or None. exact=True matches the whole label."""
     if root is None:
         return None
     t = text.lower()
+    hits = []
     for n in root.iter("node"):
-        if t in (n.get("text", "") + " " + n.get("content-desc", "")).lower():
-            return n
-    return None
+        label = (n.get("text", "") or n.get("content-desc", "")).strip().lower()
+        if (label == t) if exact else (t in label):
+            hits.append(n)
+    return max(hits, key=lambda n: center(n)[1]) if hits else None
 
 def center(n):
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
     return (x1 + x2) // 2, (y1 + y2) // 2
 
-def wait_for(text, timeout=120):
+def wait_for(text, timeout=120, exact=False):
     end = time.time() + timeout
     while time.time() < end:
-        n = find(dump(), text)
+        n = find(dump(), text, exact)
         if n is not None:
             return n
         time.sleep(2)
     return None
 
-def tap(text, timeout=120):
-    n = wait_for(text, timeout)
+def tap(text, timeout=120, exact=False):
+    n = wait_for(text, timeout, exact)
     if n is None:
         return False
     x, y = center(n)
@@ -92,11 +95,11 @@ before = events()
 check("nothing logged before consent", len(before) == 0, f"events before consent: {before}")
 
 if prompt is not None:
-    check("tapped Allow", tap("Allow", 10))
+    check("tapped Allow", tap("Allow", 10, exact=True))
     time.sleep(10)
     shot("02-after-allow")
 
-if tap("Create Account", 120):
+if tap("Create Account", 120, exact=True):
     shot("03-sign-up-screen")
     email = f"emulator-check-{uuid.uuid4().hex[:8]}@example.com"
     ok = fill("Full name", "Emulator Check") and fill("Email address", email) and fill("Password (min", "Check1234pass")
@@ -104,7 +107,7 @@ if tap("Create Account", 120):
     shot("04-form-filled")
     check("filled sign-up form", ok, email)
     if ok:
-        tap("Create Account", 20)
+        tap("Create Account", 20, exact=True)
         time.sleep(25)
         shot("05-after-sign-up")
 else:
