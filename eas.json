@@ -27,6 +27,15 @@
       "ios": {
         "resourceClass": "m-medium"
       }
+    },
+    "phone-test": {
+      "extends": "production",
+      "environment": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

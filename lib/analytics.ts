@@ -7,4 +7,5 @@ export const ANALYTICS_SUPPORTED: boolean = false;
 export function initAnalytics(): void {}
 export function trackSignUp(): void {}
 export function markCheckoutStarted(): void {}
-export function trackPurchaseIfPending(_isPremium: boolean): void {}
+export function trackGoogleSignUp(_userId: string, _onboardingCompleted: boolean): void {}
+export async function syncPurchase(_loadStatus: () => Promise<string | undefined>): Promise<void> {}

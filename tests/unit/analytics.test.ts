@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { EVENT_PURCHASE, EVENT_SIGN_UP, purchaseEvent, signUpEvent } from "../../lib/analytics-core";
+import { EVENT_PURCHASE, EVENT_SIGN_UP, isNewSocialSignUp, purchaseDecision, purchaseEvent, signUpEvent } from "../../lib/analytics-core";
 import { PREMIUM_PRICE_USD } from "../../lib/pricing";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -23,6 +23,27 @@ describe("Firebase Analytics events (Google Ads conversions)", () => {
 
   it("sends the purchase value and currency Google Ads needs, from the real price", () => {
     expect(purchaseEvent().params).toEqual({ value: PREMIUM_PRICE_USD, currency: "USD" });
+  });
+
+  it("labels the sign-up method: email by default, google for Google accounts", () => {
+    expect(signUpEvent().params).toEqual({ method: "email" });
+    expect(signUpEvent("google").params).toEqual({ method: "google" });
+  });
+
+  it("counts a Google sign-in as a sign-up only for a new-looking account, once per device", () => {
+    expect(isNewSocialSignUp(false, false)).toBe(true); // just created: onboarding not done, never counted
+    expect(isNewSocialSignUp(true, false)).toBe(false); // returning user who finished onboarding
+    expect(isNewSocialSignUp(false, true)).toBe(false); // already counted on this device
+  });
+
+  it("sends purchase at the first real charge, never at trial start", () => {
+    expect(purchaseDecision(true, "trialing")).toBe("wait"); // free trial: not a sale yet
+    expect(purchaseDecision(true, "active")).toBe("send"); // first charge went through
+    expect(purchaseDecision(true, "incomplete")).toBe("wait");
+    expect(purchaseDecision(true, "past_due")).toBe("wait");
+    expect(purchaseDecision(true, "canceled")).toBe("clear"); // trial cancelled: forget this checkout
+    expect(purchaseDecision(true, "none")).toBe("clear");
+    expect(purchaseDecision(false, "active")).toBe("wait"); // no checkout was started from the app: do nothing
   });
 
   it("is Android-only: iOS keeps its binary unchanged", () => {

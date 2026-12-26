@@ -93,10 +93,39 @@ describe("analytics consent: nothing is logged before Allow (Android module)", (
     const android = await import("../../lib/analytics.android");
     AsyncStorage.getItem.mockResolvedValue("1");
     useAnalyticsConsentStore.setState({ consent: "declined", hydrated: true });
-    android.trackPurchaseIfPending(true);
-    await new Promise((r) => setTimeout(r, 10));
+    await android.syncPurchase(async () => "active");
     expect(fb.logEvent).not.toHaveBeenCalled();
     AsyncStorage.getItem.mockResolvedValue(null);
+  });
+});
+
+describe("analytics: purchase after the free trial", () => {
+  it("logs purchase only once the first charge is active, and only once", async () => {
+    const { useAnalyticsConsentStore } = await import("../../lib/stores/analytics-consent-store");
+    const AsyncStorage = (await import("@react-native-async-storage/async-storage")).default as unknown as {
+      getItem: ReturnType<typeof vi.fn>;
+      removeItem: ReturnType<typeof vi.fn>;
+    };
+    const android = await import("../../lib/analytics.android");
+    fb.logEvent.mockClear();
+    AsyncStorage.removeItem.mockClear();
+    useAnalyticsConsentStore.setState({ consent: "granted", hydrated: true });
+    AsyncStorage.getItem.mockResolvedValue("1"); // a checkout is waiting
+
+    await android.syncPurchase(async () => "trialing"); // free trial started: not a sale
+    expect(fb.logEvent).not.toHaveBeenCalled();
+    expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+
+    await android.syncPurchase(async () => "active"); // first charge
+    expect(fb.logEvent).toHaveBeenCalledTimes(1);
+    expect(fb.logEvent).toHaveBeenCalledWith(expect.anything(), "purchase", { value: 5, currency: "USD" });
+    expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
+
+    AsyncStorage.getItem.mockResolvedValue(null); // flag cleared: later "active" checks do nothing
+    const load = vi.fn(async () => "active");
+    await android.syncPurchase(load);
+    expect(load).not.toHaveBeenCalled(); // no network call when nothing is waiting
+    expect(fb.logEvent).toHaveBeenCalledTimes(1);
   });
 });
 
