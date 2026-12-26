@@ -4,6 +4,7 @@ import { authService } from "../auth-service";
 import { attachPersistence } from "../persist";
 import { onSignedIn, onSignedOut } from "../cloud-sync";
 import { setUnauthorizedHandler } from "../api";
+import { trackGoogleSignUp, trackSignUp } from "../analytics";
 
 interface AuthState {
   user: User | null;
@@ -47,6 +48,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const result = await authService.signUp(email, password, name);
         if (result.success && result.user) {
           set({ user: result.user, isAuthenticated: true, isLoading: false });
+          trackSignUp();
           onSignedIn(result.user.id).catch(() => {});
           return true;
         }
@@ -61,6 +63,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // On web the page redirects; user may resolve on reload.
           if (result.user) {
             set({ user: result.user, isAuthenticated: true });
+            trackGoogleSignUp(result.user.id, result.user.onboardingCompleted);
             onSignedIn(result.user.id).catch(() => {});
           }
           set({ isLoading: false });

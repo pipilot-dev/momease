@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Platform, useWindowDimensions } from "react-native";
+import { AppState, Platform, useWindowDimensions } from "react-native";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { isLargeScreen } from "../lib/orientation-core";
 import { Stack } from "expo-router";
@@ -10,6 +10,10 @@ import { ThemeProvider, useTheme } from "../lib/theme-context";
 import { LockGate } from "../components/LockGate";
 import { DialogHost } from "../components/DialogHost";
 import { AuthGate } from "../components/AuthGate";
+import { AnalyticsConsentPrompt } from "../components/AnalyticsConsentPrompt";
+import { initAnalytics, syncPurchase } from "../lib/analytics";
+import { fetchStatus } from "../lib/billing";
+import { useAuthStore } from "../lib/stores/auth-store";
 import { useSettingsStore } from "../lib/stores/settings-store";
 import { maybeFireDailyReminder } from "../lib/web-push";
 // Side-effect imports: instantiating the persisted stores at launch hydrates
@@ -27,6 +31,8 @@ import "../lib/stores/subscription-store";
 import "../global.css";
 
 SplashScreen.preventAutoHideAsync();
+// Android only (a no-op elsewhere): applies the saved analytics choice. Nothing is collected until she allows it.
+initAnalytics();
 
 function RootNavigator() {
   const { theme, isDark } = useTheme();
@@ -38,6 +44,20 @@ function RootNavigator() {
     if (Platform.OS === "web") return;
     (large ? ScreenOrientation.unlockAsync() : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)).catch(() => {});
   }, [large]);
+
+  // Android analytics: after the 7-day free trial the first charge happens with no screen open, so look again
+  // at launch and whenever the app comes back to the front. Does nothing (and no network call) unless a checkout
+  // is waiting for its first charge, and never on iOS or web.
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  useEffect(() => {
+    if (!signedIn) return;
+    const check = () => syncPurchase(async () => (await fetchStatus()).status);
+    check();
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") check();
+    });
+    return () => sub.remove();
+  }, [signedIn]);
 
   return (
     <>
@@ -71,6 +91,7 @@ function RootNavigator() {
       </AuthGate>
       </LockGate>
       <DialogHost />
+      <AnalyticsConsentPrompt />
     </>
   );
 }

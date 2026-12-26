@@ -17,6 +17,9 @@ import { openLink } from "../lib/links";
 import { pageUrl } from "../lib/links-core";
 import { useSettingsStore } from "../lib/stores/settings-store";
 import { useAuthStore } from "../lib/stores/auth-store";
+import { useAnalyticsConsentStore } from "../lib/stores/analytics-consent-store";
+import { ANALYTICS_SUPPORTED } from "../lib/analytics";
+import { ANALYTICS_SETTINGS_SUBTITLE, ANALYTICS_SETTINGS_TITLE } from "../lib/analytics-consent-core";
 import { useTheme } from "../lib/theme-context";
 import { isBiometricAvailable, biometricLabel, authenticateBiometric } from "../lib/biometrics";
 import { deleteAccount } from "../lib/social";
@@ -57,6 +60,8 @@ export default function SettingsScreen() {
     aiConsent,
     setAiConsent,
   } = useSettingsStore();
+  const analyticsConsent = useAnalyticsConsentStore((st) => st.consent);
+  const setAnalyticsConsent = useAnalyticsConsentStore((st) => st.setConsent);
   const pinEnabled = pin !== null;
 
   const [bioAvailable, setBioAvailable] = useState(false);
@@ -291,6 +296,32 @@ export default function SettingsScreen() {
             What is sent, and to whom
           </Text>
         </Card>
+
+        {/* Analytics and ad measurement (Android only: other builds collect nothing) */}
+        {ANALYTICS_SUPPORTED && (
+          <Card>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flex: 1 }}>{rowHeader(ShieldCheck, ANALYTICS_SETTINGS_TITLE, ANALYTICS_SETTINGS_SUBTITLE)}</View>
+              <Switch
+                testID="analytics-consent-switch"
+                value={analyticsConsent === "granted"}
+                onValueChange={(v) => {
+                  Haptics.selectionAsync();
+                  setAnalyticsConsent(v ? "granted" : "declined");
+                }}
+                trackColor={{ false: theme.border, true: "#F9A8D4" }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+            <Text
+              accessibilityRole="link"
+              onPress={() => openLink(pageUrl("privacy"))}
+              style={{ fontFamily: "Quicksand-SemiBold", fontSize: 13, color: theme.accent[500], marginTop: 10 }}
+            >
+              What is collected, and by whom
+            </Text>
+          </Card>
+        )}
 
         {/* Notifications */}
         <Card>
